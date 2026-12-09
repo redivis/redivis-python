@@ -84,8 +84,13 @@ def reset():
             "drop_raw_file_after": 0,
             # rawFiles responses ignore the Range header, sending the whole file
             "ignore_raw_file_range": False,
+            # rawFiles responses redirect to /signedFiles at this URL, as the API does
+            # to a signed URL on another host. A second mock can stand in for that host
+            "raw_file_redirect": None,
             # Everything received, as (method, path, query, had_authorization)
             "requests": [],
+            # The headers of everything received, as (path, headers)
+            "headers": [],
             "post_body_lengths": [],
             # The JSON bodies received, as (method, path, body)
             "json_bodies": [],
@@ -243,6 +248,7 @@ class Handler(BaseHTTPRequestHandler):
     def _intercepted(self, method, path, query):
         """Apply any injected failures, returning True if a response was sent."""
         STATE["requests"].append((method, path, query, "Authorization" in self.headers))
+        STATE["headers"].append((path, self.headers))
 
         if STATE["drop_connection"]:
             STATE["drop_connection"] -= 1
@@ -407,7 +413,17 @@ class Handler(BaseHTTPRequestHandler):
                 writer.write_table(listing)
             return self._send_arrow(sink.getvalue())
 
-        if path.startswith("/api/v1/rawFiles/"):
+        if path.startswith("/api/v1/rawFiles/") and STATE["raw_file_redirect"]:
+            file_id = path.rsplit("/", 1)[1]
+            return self._send(
+                b"",
+                status=302,
+                headers={
+                    "Location": f"{STATE['raw_file_redirect']}/signedFiles/{file_id}"
+                },
+            )
+
+        if path.startswith("/api/v1/rawFiles/") or "/signedFiles/" in path:
             return self._send_raw_file(urllib.parse.unquote(path.rsplit("/", 1)[1]))
 
         if path.endswith("/rows"):

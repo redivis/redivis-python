@@ -121,7 +121,8 @@ def config(
     api_endpoint : str | None
         Base URL of the Redivis API. Defaults to "https://redivis.com/api/v1"
     config_dir : str | os.PathLike | None
-        Directory where credentials are cached. Defaults to "~/.redivis"
+        Directory where credentials are cached, and the device id is kept. Defaults
+        to "~/.redivis"
     tmp_dir : str | os.PathLike | None
         Directory for temporary files, such as data being converted to another
         format. Defaults to a new temporary directory

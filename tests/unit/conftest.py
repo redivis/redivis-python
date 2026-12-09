@@ -20,7 +20,19 @@ def mock_endpoint():
 
 
 @pytest.fixture
-def api(mock_endpoint, monkeypatch, tmp_path):
+def config_dir(monkeypatch, tmp_path_factory):
+    """A config directory for the client, in place of the real one.
+
+    It's apart from the test's tmp_path, since the client saves its device id there
+    with the first request it makes.
+    """
+    config_dir = tmp_path_factory.mktemp("config") / ".redivis"
+    monkeypatch.setenv("REDIVIS_CONFIG_DIR", str(config_dir))
+    return config_dir
+
+
+@pytest.fixture
+def api(mock_endpoint, monkeypatch, config_dir):
     """Point the client at a freshly reset mock API, as an authenticated user.
 
     Returns the mock's STATE, for injecting failures and inspecting requests.
@@ -32,8 +44,8 @@ def api(mock_endpoint, monkeypatch, tmp_path):
     monkeypatch.delenv("REDIVIS_API_TOKEN", raising=False)
     monkeypatch.delenv("REDIVIS_DEFAULT_NOTEBOOK", raising=False)
 
-    # Never read, write, or delete the real credentials file
-    monkeypatch.setenv("REDIVIS_CONFIG_DIR", str(tmp_path / ".redivis"))
+    # Never read, write, or delete the real credentials file (or device id), which
+    # the config_dir fixture sees to
     monkeypatch.setattr(auth, "cached_credentials", dict(FAKE_CREDENTIALS))
     monkeypatch.setattr(auth, "cached_credentials_file", None)
 

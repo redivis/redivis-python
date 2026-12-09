@@ -14,6 +14,7 @@ from ..common import exceptions
 from ..common.config import resolve_config
 from ..common.api_request import __get_api_endpoint, __get_user_agent, make_request
 from ..common.auth import get_auth_token, has_credentials, refresh_credentials
+from ..common.request_context import get_request_context_headers
 from contextlib import closing
 from niquests import RequestException
 from niquests.packages.urllib3.exceptions import HTTPError
@@ -494,7 +495,7 @@ async def _parallel_download_worker(
     async with niquests.AsyncSession(
         # NB: the Authorization header is added per request, since credentials can
         # change (or be obtained) partway
-        headers={"User-Agent": __get_user_agent()},
+        headers={"User-Agent": __get_user_agent(), **get_request_context_headers()},
         # A read timeout ensures a stalled stream raises and is retried
         # (resuming via Range when supported) rather than hanging forever.
         timeout=(60, 120),
