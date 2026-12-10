@@ -57,6 +57,27 @@ def test_names_are_encoded_in_paths(api):
     assert redivis.table("a.b.c").variable("v w").uri == "/tables/a.b.c/variables/v%20w"
 
 
+def test_dataset_create_sends_a_description_only_when_given(api):
+    dataset_properties = {
+        "name": "ds",
+        "uri": "/datasets/owner.ds:abc1:next",
+        "qualifiedReference": "owner.ds:abc1:next",
+        "scopedReference": "ds:abc1:next",
+        "owner": {"kind": "user"},
+    }
+    script(api, dataset_properties, dataset_properties)
+
+    redivis.user("owner").dataset("ds").create()
+    redivis.user("owner").dataset("ds").create(
+        public_access_level="overview", description="About"
+    )
+
+    assert json_bodies(api, "POST") == [
+        {"name": "ds", "publicAccessLevel": "none"},
+        {"name": "ds", "publicAccessLevel": "overview", "description": "About"},
+    ]
+
+
 def test_dataset_version_navigation(api):
     dataset_properties = {
         "name": "ds",

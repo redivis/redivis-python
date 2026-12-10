@@ -5,6 +5,12 @@ see [CONTRIBUTING.md](CONTRIBUTING.md#to-upload-to-pypi). Notes for releases bef
 
 ## Unreleased
 
+## 0.22.4
+
+### Fixes
+
+- `Dataset.create()` no longer sends a `null` description when none is given.
+
 ## 0.22.3
 
 ### Improvements
