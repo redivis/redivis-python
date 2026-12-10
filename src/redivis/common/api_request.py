@@ -11,6 +11,7 @@ from .auth import get_auth_token, has_credentials, refresh_credentials
 from .._version import __version__
 from .util import raise_api_error
 from .config import get_config
+from .request_context import get_agent_name, get_request_context_headers
 
 
 def make_request(
@@ -113,6 +114,7 @@ def get_request_args(
     method = method.upper()
     headers = {
         **{"User-Agent": __get_user_agent()},
+        **get_request_context_headers(),
         **headers,
     }
 
@@ -282,7 +284,11 @@ def __rewind_request_body(original_parameters):
 
 
 def __get_user_agent():
-    return f"redivis-python/{__version__} ({platform.platform()}; Python/{platform.python_version()})"
+    user_agent = f"redivis-python/{__version__} ({platform.platform()}; Python/{platform.python_version()})"
+    agent_name = get_agent_name()
+    # The API reads the client and its version from the start of the User-Agent, so
+    # anything else goes after them
+    return f"{user_agent} agent/{agent_name}" if agent_name else user_agent
 
 
 def __get_api_endpoint():

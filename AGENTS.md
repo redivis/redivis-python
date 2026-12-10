@@ -33,6 +33,8 @@ which opens a browser. They take about 15 minutes and create data, so only run t
     authentication, and API errors. All API calls go through these.
   - `auth.py`: OAuth login, and the credentials cached for each environment.
   - `config.py`: the library-wide settings behind `redivis.config()`.
+  - `request_context.py`: what the client tells the API about itself: its session and device ids, and
+    the AI agent it's running under.
   - `fetch_rows.py`, `TabularReader.py`: reading tables and queries into Arrow, pandas, polars, dask,
     and geopandas.
   - `retryable_upload.py`, `retryable_download.py`: resumable, verified transfers.
@@ -44,7 +46,11 @@ which opens a browser. They take about 15 minutes and create data, so only run t
 
 ## Conventions
 
-- **Requests**: make HTTP requests with `niquests`, not `requests`, which isn't a dependency.
+- **Requests**: make HTTP requests with `niquests`, not `requests`, which isn't a dependency. The
+  session and device id headers (`request_context.py`) are only for the Redivis API: a request made
+  without `make_request()` needs them if it's to the API, and must never have them if it's made to
+  another host, such as a signed upload URL. A download that the API redirects to its storage takes
+  them along, which is fine: that's left to `niquests`.
 - **Errors**: raise the exceptions in `redivis.common.exceptions`, not builtins. For example,
   `exceptions.ValueError` is also a builtin `ValueError`, so users can catch either.
 - **Settings**: read them when they're used, with `get_config()`, or `resolve_config("progress", progress)`
@@ -52,7 +58,8 @@ which opens a browser. They take about 15 minutes and create data, so only run t
   is imported. To add a setting, add it to `_settings` in `config.py`, and to the signature and
   docstring of `config()`; its environment variable is `REDIVIS_<NAME>`. The exceptions are
   `REDIVIS_API_TOKEN` and `REDIVIS_DEFAULT_NOTEBOOK`, which aren't settings: Redivis notebooks set
-  them, and the client reads them directly to detect that it's running in one.
+  them, and the client reads them directly to detect that it's running in one. Nor is
+  `REDIVIS_SESSION_ID`, which an orchestrator sets for its subprocesses, and is read once.
 - **Data libraries**: pyarrow is the core format. Import pandas, polars, dask, and geopandas inside the
   functions that use them, so that `import redivis` stays fast. To check the type of a user's data,
   use `util.is_instance_of(data, "polars", "DataFrame")`, which never imports a library the user

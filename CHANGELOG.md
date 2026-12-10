@@ -5,6 +5,12 @@ see [CONTRIBUTING.md](CONTRIBUTING.md#to-upload-to-pypi). Notes for releases bef
 
 ## Unreleased
 
+## 0.22.3
+
+### Improvements
+
+- Internal changes to the requests that the client makes to the Redivis API.
+
 ## 0.22.2
 
 ### Fixes
