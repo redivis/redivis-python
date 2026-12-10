@@ -94,15 +94,11 @@ class Dataset(Base):
         else:
             path = f"{self.user.uri}/datasets"
 
-        properties = make_request(
-            method="POST",
-            path=path,
-            payload={
-                "name": self.name,
-                "publicAccessLevel": public_access_level,
-                "description": description,
-            },
-        )
+        payload = {"name": self.name, "publicAccessLevel": public_access_level}
+        if description is not None:
+            payload["description"] = description
+
+        properties = make_request(method="POST", path=path, payload=payload)
         update_properties(self, properties)
         return self
 
