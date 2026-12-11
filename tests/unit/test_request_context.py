@@ -23,6 +23,7 @@ from .test_downloads import CONTENT, md5
 TABLE = "/tables/a.b.mock"
 SESSION_ID_HEADER = "X-Redivis-Client-Session-Id"
 DEVICE_ID_HEADER = "X-Redivis-Device-Id"
+OVERRIDE_HEADER = "X-Redivis-Usage-Rule-Override"
 UUID_V4 = re.compile(
     r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"
 )
@@ -177,6 +178,25 @@ def test_session_and_device_are_sent_with_every_api_request(api, config_dir):
     assert {headers[DEVICE_ID_HEADER] for headers in received(api)} == {
         (config_dir / "device_id").read_text().strip()
     }
+
+
+def test_usage_rule_overrides_are_sent_only_when_set(api, tmp_path):
+    api["raw_files"]["f1"] = CONTENT
+    api_request.make_request(method="GET", path=TABLE)
+    assert OVERRIDE_HEADER not in received(api)[-1]
+
+    redivis.config(usage_rule_overrides=["api", "exports"])
+    try:
+        api_request.make_request(method="GET", path=TABLE)
+        perform_retryable_download(
+            "/rawFiles/f1", filename=str(tmp_path / "a.bin"), progress=False
+        )
+    finally:
+        redivis.config(usage_rule_overrides=None)
+    assert [headers[OVERRIDE_HEADER] for headers in received(api)[-2:]] == [
+        "api,exports",
+        "api,exports",
+    ]
 
 
 def test_downloads_send_the_session_and_device(api, tmp_path, config_dir):
