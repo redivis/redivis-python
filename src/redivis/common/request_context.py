@@ -5,6 +5,7 @@ Alongside its version (in the User-Agent), the client sends the API:
 - a device id, which is random, and kept in the config directory for every Redivis
   client on the machine (Python, R, and JS) to share
 - the name of the AI agent it's running under, if any, appended to the User-Agent
+- the usage rules to override, if the usage_rule_overrides setting asks for any
 
 The JS and R clients send the same, so any change here needs to be made to them too.
 """
@@ -17,9 +18,11 @@ import uuid
 from pathlib import Path
 
 from .auth import get_redivis_dir
+from .config import get_config
 
 SESSION_ID_HEADER = "X-Redivis-Client-Session-Id"
 DEVICE_ID_HEADER = "X-Redivis-Device-Id"
+USAGE_RULE_OVERRIDE_HEADER = "X-Redivis-Usage-Rule-Override"
 
 _UUID_REGEXP = re.compile(
     r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE
@@ -38,7 +41,8 @@ _device = None
 
 
 def get_request_context_headers():
-    """The headers that identify this session and device to the Redivis API.
+    """The headers that identify this session and device to the Redivis API, and ask
+    it for any usage rule overrides.
 
     They're for requests to the API. A download that the API redirects to where the
     file is stored (a signed URL for Redivis's own storage) takes them along, as it
@@ -48,6 +52,9 @@ def get_request_context_headers():
     device_id = get_device_id()
     if device_id is not None:
         headers[DEVICE_ID_HEADER] = device_id
+    usage_rule_overrides = get_config("usage_rule_overrides")
+    if usage_rule_overrides:
+        headers[USAGE_RULE_OVERRIDE_HEADER] = ",".join(usage_rule_overrides)
     return headers
 
 

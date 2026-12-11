@@ -19,6 +19,7 @@ ENV_VARIABLES = [
     "REDIVIS_PROGRESS",
     "REDIVIS_TMP_DIR",
     "REDIVIS_TMPDIR",
+    "REDIVIS_USAGE_RULE_OVERRIDES",
 ]
 
 
@@ -133,3 +134,23 @@ def test_credentials_are_reloaded_when_config_dir_changes(anonymous, tmp_path):
     redivis.config(config_dir=tmp_path / "b")
     assert auth.has_credentials()
     assert auth.cached_credentials["access_token"] == "token_b"
+
+
+def test_usage_rule_overrides(monkeypatch):
+    assert redivis.config()["usage_rule_overrides"] is None
+    config = redivis.config(usage_rule_overrides=["API", " exports", "api"])
+    assert config["usage_rule_overrides"] == ("api", "exports")
+    assert redivis.config(usage_rule_overrides="agents")["usage_rule_overrides"] == (
+        "agents",
+    )
+    assert redivis.config(usage_rule_overrides=None)["usage_rule_overrides"] is None
+
+    monkeypatch.setenv("REDIVIS_USAGE_RULE_OVERRIDES", "agents, exports")
+    assert redivis.config()["usage_rule_overrides"] == ("agents", "exports")
+
+
+@pytest.mark.parametrize("value", ["exprots", ["api", 1], 5, {"api": True}])
+def test_usage_rule_overrides_must_be_known_categories(value):
+    with pytest.raises(exceptions.ValueError, match="usage_rule_overrides"):
+        redivis.config(usage_rule_overrides=value)
+    assert redivis.config()["usage_rule_overrides"] is None
