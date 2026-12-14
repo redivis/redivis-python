@@ -58,6 +58,36 @@ def _parse_boolean(value, name):
     return value
 
 
+# The categories of an organization's usage rules that its administrators can
+# override. The API ignores any others, so a typo would otherwise only show up as
+# the refusal that the override was meant to get past
+USAGE_RULE_OVERRIDES = ("exports", "api", "agents")
+
+
+# A list of categories, or a string of them separated by commas (as the
+# environment variable is)
+def _parse_usage_rule_overrides(value, name):
+    values = value.split(",") if isinstance(value, str) else value
+    if not isinstance(values, (list, tuple, set, frozenset)) or not all(
+        isinstance(item, str) for item in values
+    ):
+        raise exceptions.ValueError(
+            f"{name} must be a list of strings, but got {value!r}"
+        )
+    overrides = []
+    for item in values:
+        override = item.strip().lower()
+        if not override:
+            continue
+        if override not in USAGE_RULE_OVERRIDES:
+            raise exceptions.ValueError(
+                f'{name} can only include {", ".join(map(repr, USAGE_RULE_OVERRIDES))}, but got {item!r}'
+            )
+        if override not in overrides:
+            overrides.append(override)
+    return tuple(overrides)
+
+
 # Each setting falls back to its environment variable when it hasn't been set
 # via config(), and then to its default, if it has one. Environment variable
 # names are always REDIVIS_ followed by the setting's name in uppercase; any
@@ -80,6 +110,11 @@ _settings = {
         None,
     ),
     "progress": (("REDIVIS_PROGRESS",), _parse_boolean, True),
+    "usage_rule_overrides": (
+        ("REDIVIS_USAGE_RULE_OVERRIDES",),
+        _parse_usage_rule_overrides,
+        None,
+    ),
 }
 
 _overrides = {}
@@ -99,6 +134,7 @@ def config(
     tmp_dir=_UNSET,
     max_parallelization=_UNSET,
     progress=_UNSET,
+    usage_rule_overrides=_UNSET,
 ):
     """Sets library-wide defaults, and returns the current configuration.
 
@@ -131,6 +167,13 @@ def config(
         or download in parallel. Each method has its own default when this isn't set
     progress : bool | None
         Default for the progress argument, which shows progress bars. Defaults to True
+    usage_rule_overrides : list[str] | str | None
+        The usage rules to override, for an administrator of the organization that
+        set them: any of "exports", "api", and "agents". The usage rules of an
+        organization's datasets can restrict exports, and access through the API or
+        by AI agents. Its administrators are held to them too, unless they ask to
+        override them, which only they can do. Use it only for the requests that
+        need it, and set it back to None afterwards
 
     Returns
     -------

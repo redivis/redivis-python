@@ -5,6 +5,16 @@ see [CONTRIBUTING.md](CONTRIBUTING.md#to-upload-to-pypi). Notes for releases bef
 
 ## Unreleased
 
+## 0.23.0
+
+### Features
+
+- A new `usage_rule_overrides` setting, e.g. `redivis.config(usage_rule_overrides=["api"])` (or the
+  `REDIVIS_USAGE_RULE_OVERRIDES` environment variable, e.g. `api,exports`), lets an administrator of an organization
+  override the usage rules it sets on its datasets: `"exports"` for its export restrictions, `"api"` for access through
+  the API, and `"agents"` for access by AI agents. Administrators are held to these rules unless they ask to override
+  them.
+
 ## 0.22.4
 
 ### Fixes
